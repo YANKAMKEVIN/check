@@ -64,12 +64,18 @@ namespace Check.Game.Match
 
         // ---------------------------------------------------------------- Partie
 
-        public void NewGame(GameSettings settings)
+        public void NewGame(GameSettings settings) => NewGame(settings, null, -1);
+
+        /// <summary>
+        /// Lance une partie. <paramref name="fixedSeed"/> : graine imposée (donne du jour, donne rejouée par son code),
+        /// sinon tirée au hasard. <paramref name="dailyDay"/> : jour de la donne du jour, -1 pour une partie ordinaire.
+        /// </summary>
+        public void NewGame(GameSettings settings, int? fixedSeed, int dailyDay)
         {
             CancelAI();
             generation++;
             Settings = settings.Clone();
-            int seed = Environment.TickCount ^ (int)(DateTime.Now.Ticks & 0x7FFFFFFF);
+            int seed = fixedSeed ?? (Environment.TickCount ^ (int)(DateTime.Now.Ticks & 0x7FFFFFFF));
             rng = new System.Random(seed);
             int n = Mathf.Clamp(Settings.PlayerCount, RuleSet.MinPlayers, RuleSet.MaxPlayers);
             Settings.PlayerCount = n;
@@ -77,9 +83,14 @@ namespace Check.Game.Match
             names[0] = PlayerIdentity.Sanitize(Settings.PlayerName);
             var picked = OpponentNames.Pick(n - 1, rng, names[0]);
             for (int i = 1; i < n; i++) names[i] = picked[i - 1];
-            int dealer = rng.Next(n);
-            save = new SavedGame { Format = SaveReplay.CurrentFormat, Settings = Settings.Clone(), Names = names, Seed = seed, FirstDealer = dealer };
+            // Le premier donneur sort de la graine seule : la donne entière se vérifie avec son code.
+            int dealer = DealCode.FirstDealer(seed, n);
+            save = new SavedGame
+            {
+                Format = SaveReplay.CurrentFormat, Settings = Settings.Clone(), Names = names, Seed = seed, FirstDealer = dealer, DailyDay = dailyDay,
+            };
             Begin(names, seed, dealer);
+            save.Recap = Recap;
             var events = Match.StartRound();
             save.Log.Add(SavedGame.RoundToken);
             save.Store();
@@ -94,6 +105,7 @@ namespace Check.Game.Match
             Match = new Check.Core.Match(Settings.ToRuleSet(), names.Length, new SystemRandom(seed), dealer);
             brains = new IOpponentBrain[names.Length];
             for (int p = 1; p < names.Length; p++) brains[p] = OpponentBrains.Create(Settings.Level, p, seed);
+            Recap = MatchRecap.Start(names.Length);
             Spectating = false;
             roundEndRaised = false;
             reconciled = false;
@@ -121,6 +133,9 @@ namespace Check.Game.Match
                 if (!SaveReplay.TryReplay(Match, saved.Format, saved.Log, out var reason))
                     throw new InvalidOperationException(reason);
                 save = saved;
+                // Reprise : le récit de la partie continue là où il s'était arrêté.
+                if (saved.Recap != null && saved.Recap.Players == saved.Names.Length) Recap = saved.Recap;
+                else save.Recap = Recap;
                 Spectating = !HumanAlive;
                 ApplySpeed();
                 table.ResetTo(Match);
@@ -208,19 +223,40 @@ namespace Check.Game.Match
         /// <summary>Carnet du joueur (parties, victoires, compteurs), tenu à jour pendant les parties.</summary>
         public PlayerStats Stats => stats ??= StatsStore.Load();
 
+        DailyLog daily;
+
+        /// <summary>Série quotidienne de la donne du jour.</summary>
+        public DailyLog Daily => daily ??= DailyStore.Load();
+
+        /// <summary>Ce que le joueur a vécu dans la partie en cours (titre de victoire, élimination expliquée).</summary>
+        public MatchRecap Recap { get; private set; } = MatchRecap.Start(RuleSet.MinPlayers);
+
+        /// <summary>La partie en cours est la donne du jour.</summary>
+        public bool IsDaily => save != null && save.DailyDay >= 0;
+
+        /// <summary>Code de la donne en cours : avec lui, n'importe qui peut redistribuer les mêmes cartes.</summary>
+        public string DealCodeText => save != null ? DealCode.Format(save.Seed) : "";
+
         void RecordStats(IReadOnlyList<GameEvent> events, Round round)
         {
             // La recette automatique ne remplit pas le carnet.
             recordStats ??= !Check.Game.App.AutoTest.Requested(out _);
-            if (!recordStats.Value || Turbo) return;
-            bool changed = false;
+            bool track = recordStats.Value && !Turbo;
+            bool changed = false, dailyChanged = false;
             foreach (var e in events)
             {
                 int player = e.Kind == GameEventKind.Eliminated || e.Kind == GameEventKind.MatchWon ? e.PlayerId
                     : e.Seat >= 0 && e.Seat < round.SeatCount ? round.PlayerId(e.Seat) : -1;
-                changed |= Stats.Record(e, player == HumanId, (int)Settings.Level, Match.PlayerCount);
+                bool mine = player == HumanId;
+                Recap.Record(e, mine, Match.Alive.Count, Match.RoundNumber);
+                if (!track) continue;
+                changed |= Stats.Record(e, mine, (int)Settings.Level, Match.PlayerCount);
+                // Donne du jour jouée jusqu'au bout (gagnée ou non) : la série quotidienne avance.
+                bool ended = e.Kind == GameEventKind.Eliminated || e.Kind == GameEventKind.MatchWon;
+                if (mine && ended && IsDaily) dailyChanged |= Daily.Record(save.DailyDay, e.Kind == GameEventKind.MatchWon);
             }
             if (changed) StatsStore.Save(Stats);
+            if (dailyChanged) DailyStore.Save(Daily);
         }
 
         void Apply(TurnAction action)

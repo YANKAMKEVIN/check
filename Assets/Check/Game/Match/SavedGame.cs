@@ -22,6 +22,10 @@ namespace Check.Game.Match
         public string[] Names;
         public int Seed;
         public int FirstDealer;
+        /// <summary>Jour de la donne du jour (<see cref="DailyDeal.DayOf"/>), -1 pour une partie ordinaire.</summary>
+        public int DailyDay = -1;
+        /// <summary>Ce que le joueur a vécu jusqu'ici (le film des actions ne le redonne pas à la reprise).</summary>
+        public MatchRecap Recap;
         public List<string> Log = new List<string>();
 
         public static bool Exists => PlayerPrefs.HasKey(Key);
