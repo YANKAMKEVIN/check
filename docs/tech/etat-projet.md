@@ -66,6 +66,7 @@ Partie à 4 où le joueur humain est joué par les chemins du toucher (cartes to
 pioche, Passer, double-tap), retour Android, sauvegarde puis reprise en plein tour, rafale de touchers pendant les
 animations, 3 formats d'écran (19,5:9, 16:9, 4:3), puis partie à 10 en accéléré jusqu'au bout ; vérifie l'absence
 d'exception et d'écart vue/moteur. Captures : `docs/captures/jeu/`. Verte le 2026-10-31 avec l'IA réelle et le rendu définitif.
+Revérifiée le 2026-12-01 sur la branche `claude/project-thread-u0er1s` (PR 2) : compilation Unity 6000.6.3f1 en batch sans erreur, lecteur Mac reconstruit, recette verte (code 0, 19 captures), 194 tests `dotnet test` verts. Rangée « Règles / Mon carnet / Donne du jour » de l'accueil : tient dans la carte, mais « Mon carnet » et « Donne du jour » passent sur deux lignes (corps 40 dans ~230 px de large), à resserrer si on veut une seule ligne.
 
 ## État au 2026-10-31
 
