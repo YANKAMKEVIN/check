@@ -21,7 +21,7 @@ namespace Check.Game.UI
         Button resumeSavedButton, soundButton, hapticsButton, pauseSoundButton;
         Button[] pauseSpeedButtons, jackButtons;
         Button[] playerButtons, levelButtons, speedButtons, ambienceButtons;
-        Text setupSummary;
+        Text setupSummary, homePitch, pauseSavedLabel;
         Button[] ruleButtons;
         Text roundTitle, roundBody;
         Medallion roundLoserFace;
@@ -155,9 +155,10 @@ namespace Check.Game.UI
             glow.effectColor = UIKit.Cyan * new Color(1, 1, 1, 0.5f);
             glow.effectDistance = new Vector2(-4, 4);
             UIKit.Size(UIKit.Label("Subtitle", card, "Le jeu de cartes du Cameroun", 36, UIKit.Cyan, TextAnchor.MiddleCenter, FontStyle.Bold), 50);
-            UIKit.Size(UIKit.Label("Pitch", card, "Débarrasse-toi de tes cartes… et n'oublie pas de dire « Check » !", 26, UIKit.TextDim), 44);
+            homePitch = UIKit.Label("Pitch", card, HomePitch, 26, UIKit.TextDim);
+            UIKit.Size(homePitch, 44);
 
-            HomePlayButton = UIKit.Button("Play", card, "Jouer", () => { sfx.Play(Sfx.Click); ShowSetup(); }, UIKit.Gold, 56);
+            HomePlayButton = UIKit.Button("Play", card, "Jouer", () => { sfx.Play(Sfx.Click); PlayFromHome(); }, UIKit.Gold, 56);
             UIKit.Size(HomePlayButton, 124);
             resumeSavedButton = UIKit.Button("Resume", card, "Reprendre la partie", () =>
             {
@@ -173,8 +174,9 @@ namespace Check.Game.UI
             }, UIKit.Cyan, 40);
             UIKit.Size(resumeSavedButton, 104);
             var info = Row(card, 100);
-            UIKit.Button("Rules", info, "Règles", () => { sfx.Play(Sfx.Click); ShowRules(false); }, UIKit.Cyan, 40);
-            UIKit.Button("Stats", info, "Mon carnet", () => { sfx.Play(Sfx.Click); ShowStats(); }, UIKit.Cyan, 40);
+            UIKit.Button("Rules", info, "Règles", () => { sfx.Play(Sfx.Click); ShowRules(false); }, UIKit.Cyan, 30);
+            UIKit.Button("Stats", info, "Mon carnet", () => { sfx.Play(Sfx.Click); ShowStats(); }, UIKit.Cyan, 30);
+            UIKit.Button("Daily", info, "Donne du jour", () => { sfx.Play(Sfx.Click); StartDaily(); }, UIKit.Gold, 30);
 
             var row = Row(card, 96);
             soundButton = UIKit.Switch("Sound", row, "Son", () =>
@@ -206,10 +208,51 @@ namespace Check.Game.UI
             for (int i = 0; i < ambienceButtons.Length; i++) Mark(ambienceButtons[i], sfx.AmbienceLevel == i, UIKit.Cyan);
         }
 
+        const string HomePitch = "Débarrasse-toi de tes cartes… et n'oublie pas de dire « Check » !";
+
+        /// <summary>
+        /// Le gros bouton de l'accueil. Toute première partie : on joue tout de suite, en duel contre l'adversaire
+        /// le plus facile, sans écran de réglages ni prénom à saisir. Ensuite : l'écran « Nouvelle partie ».
+        /// </summary>
+        void PlayFromHome()
+        {
+            if (AutoTest.Requested(out _) || !FirstGamePlan.Applies(game.Stats, SavedGame.Exists)) { ShowSetup(); return; }
+            var first = GameSettings.Load();
+            first.PlayerCount = FirstGamePlan.Players;
+            first.Level = (OpponentLevel)FirstGamePlan.Level;
+            first.Speed = AiSpeed.Normal;
+            HideAll();
+            Time.timeScale = 1f;
+            game.NewGame(first);
+        }
+
+        /// <summary>La donne du jour : la même pour tout le monde (quatre joueurs, niveau moyen, règles par défaut), une fois par jour.</summary>
+        void StartDaily()
+        {
+            int today = DailyDeal.DayOf(DateTime.Now);
+            if (game.Daily.DoneToday(today)) { Flash("Donne du jour déjà jouée : reviens demain"); return; }
+            if (SavedGame.Exists) { Flash("Termine d'abord ta partie en cours"); return; }
+            var s = GameSettings.Load();
+            s.PlayerCount = DailyDeal.Players;
+            s.Level = (OpponentLevel)DailyDeal.Level;
+            s.ForgotCheckPenalty = true;
+            s.JackIsWild = true;
+            s.JokerCountersSeven = true;
+            HideAll();
+            Time.timeScale = 1f;
+            game.NewGame(s, DailyDeal.Seed(today), today);
+        }
+
         public void ShowHome()
         {
             HideAll();
             resumeSavedButton.gameObject.SetActive(SavedGame.Exists);
+            // Le rendez-vous quotidien s'annonce dès l'accueil : numéro de la donne, série, prochain palier.
+            int today = DailyDeal.DayOf(DateTime.Now);
+            bool known = game.Daily.Played > 0;
+            homePitch.text = !known ? HomePitch
+                : game.Daily.DoneToday(today) ? $"Donne du jour n° {DailyDeal.Number(today)} jouée · {game.Daily.Describe(today)}"
+                : $"Donne du jour n° {DailyDeal.Number(today)} · {game.Daily.Describe(today)}";
             RefreshToggles();
             Show(homeOverlay, true);
         }
@@ -580,13 +623,16 @@ namespace Check.Game.UI
                 game.Persist();
                 ShowHome();
             }, UIKit.Magenta, 36), 98);
-            UIKit.Size(UIKit.Label("Saved", card, "La partie en cours est sauvegardée.", 24, UIKit.TextDim), 40);
+            pauseSavedLabel = UIKit.Label("Saved", card, "La partie en cours est sauvegardée.", 24, UIKit.TextDim);
+            UIKit.Size(pauseSavedLabel, 40);
         }
 
         public void ShowPause()
         {
             if (!game.HasGame) { ShowHome(); return; }
             RefreshToggles();
+            // Hasard vérifiable : le code de la donne permet à n'importe qui de redistribuer les mêmes cartes.
+            pauseSavedLabel.text = $"Partie sauvegardée · donne {game.DealCodeText}{(game.IsDaily ? " (donne du jour)" : "")}";
             Show(pauseOverlay, true);
         }
 
@@ -698,9 +744,9 @@ namespace Check.Game.UI
             var m = game.Match;
             int loser = m.Eliminated[m.Eliminated.Count - 1];
             var alive = m.Alive.Select(game.NameOf).ToList();
-            roundTitle.text = humanJustEliminated ? "Tu es éliminé !" : $"Fin du tour {m.RoundNumber}";
+            roundTitle.text = humanJustEliminated ? MatchPraise.DefeatTitle(game.Recap) : $"Fin du tour {m.RoundNumber}";
             roundTitle.color = humanJustEliminated ? UIKit.Danger : UIKit.Gold;
-            string lostLine = humanJustEliminated ? "Tu es le dernier à avoir encore des cartes." : $"<color=#FF5A6E><b>{game.NameOf(loser)}</b></color> est éliminé.";
+            string lostLine = humanJustEliminated ? "Tu es éliminé. " + MatchPraise.DefeatReason(game.Recap) : $"<color=#FF5A6E><b>{game.NameOf(loser)}</b></color> est éliminé.";
             string aliveLine = $"Encore en course ({alive.Count}) : <color=#4DEBFF>{string.Join(", ", alive)}</color>";
             string extra = humanJustEliminated ? "\nTu peux regarder la fin de la partie en accéléré." :
                 game.HumanAlive ? $"\nTour {m.RoundNumber + 1} : {m.Rules.CardsToDeal(alive.Count)} cartes chacun." : "";
@@ -756,6 +802,13 @@ namespace Check.Game.UI
             o.effectDistance = new Vector2(4, -4);
             matchBody = UIKit.Label("Body", card, "", 30, UIKit.Text);
             matchBody.supportRichText = true;
+            // Titre et phrase varient d'une partie à l'autre : le texte s'ajuste à la place disponible.
+            matchBody.resizeTextForBestFit = true;
+            matchBody.resizeTextMinSize = 18;
+            matchBody.resizeTextMaxSize = 30;
+            matchTitle.resizeTextForBestFit = true;
+            matchTitle.resizeTextMinSize = 40;
+            matchTitle.resizeTextMaxSize = 90;
             UIKit.Size(matchBody, 84);
 
             // Podium : 2e à gauche, 1er au centre (plus haut), 3e à droite ; portraits peints sur les marches.
@@ -805,10 +858,17 @@ namespace Check.Game.UI
             var m = game.Match;
             int winner = m.Winner ?? 0;
             bool won = winner == GameController.HumanId;
-            matchTitle.text = won ? "VICTOIRE !" : "Partie finie";
+            // Victoire : un titre qui change selon la manière, la performance nommée, le prochain objectif.
+            // Défaite : la place obtenue et ce qui a manqué, en une phrase.
+            var recap = game.Recap;
+            var praise = MatchPraise.Title(recap, game.Stats);
+            matchTitle.text = won ? MatchPraise.TitleText(praise) : MatchPraise.DefeatTitle(recap);
             matchTitle.color = won ? UIKit.Gold : UIKit.Cyan;
-            string head = won ? "Tu remportes la partie de Check !" : $"<b>{game.NameOf(winner)}</b> gagne la partie.";
-            matchBody.text = head + $"\n<size=26>{m.RoundNumber} tour{(m.RoundNumber > 1 ? "s" : "")} joué{(m.RoundNumber > 1 ? "s" : "")}</size>";
+            string rounds = $"{m.RoundNumber} tour{(m.RoundNumber > 1 ? "s" : "")} joué{(m.RoundNumber > 1 ? "s" : "")}";
+            string goal = won ? MatchPraise.NextGoal(game.Stats, (int)game.Settings.Level) : null;
+            string head = won ? MatchPraise.Phrase(praise, recap, game.Stats)
+                : $"<b>{game.NameOf(winner)}</b> gagne la partie. {(recap.IsOver ? MatchPraise.DefeatReason(recap) : "")}";
+            matchBody.text = head + "\n" + rounds + (goal != null ? " · " + goal : "") + $" · donne {game.DealCodeText}";
 
             var order = Standings.Of(m);
             for (int i = 0; i < podium.Length; i++) podium[i].Root.gameObject.SetActive(false);
