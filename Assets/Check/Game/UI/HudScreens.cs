@@ -174,9 +174,9 @@ namespace Check.Game.UI
             }, UIKit.Cyan, 40);
             UIKit.Size(resumeSavedButton, 104);
             var info = Row(card, 100);
-            UIKit.Button("Rules", info, "Règles", () => { sfx.Play(Sfx.Click); ShowRules(false); }, UIKit.Cyan, 40);
-            UIKit.Button("Stats", info, "Mon carnet", () => { sfx.Play(Sfx.Click); ShowStats(); }, UIKit.Cyan, 40);
-            UIKit.Button("Daily", info, "Donne du jour", () => { sfx.Play(Sfx.Click); StartDaily(); }, UIKit.Gold, 40);
+            UIKit.Button("Rules", info, "Règles", () => { sfx.Play(Sfx.Click); ShowRules(false); }, UIKit.Cyan, 30);
+            UIKit.Button("Stats", info, "Mon carnet", () => { sfx.Play(Sfx.Click); ShowStats(); }, UIKit.Cyan, 30);
+            UIKit.Button("Daily", info, "Donne du jour", () => { sfx.Play(Sfx.Click); StartDaily(); }, UIKit.Gold, 30);
 
             var row = Row(card, 96);
             soundButton = UIKit.Switch("Sound", row, "Son", () =>
