@@ -195,8 +195,10 @@ namespace Check.Game.UI
                 RefreshToggles();
             }, 32);
 
+            // « Quitter » rejoint la rangée Son / Vibrations : avec « Reprendre la partie » affiché, une ligne de plus
+            // faisait déborder la carte (huit blocs empilés pour 960 de haut).
             if (Application.platform != RuntimePlatform.IPhonePlayer)
-                UIKit.Size(UIKit.Button("Quit", card, "Quitter", () => { game.Persist(); Application.Quit(); }, UIKit.Magenta, 34), 84);
+                UIKit.Button("Quit", row, "Quitter", () => { game.Persist(); Application.Quit(); }, UIKit.Magenta, 32);
         }
 
         void RefreshToggles()
