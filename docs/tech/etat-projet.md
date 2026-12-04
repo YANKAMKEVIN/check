@@ -68,6 +68,8 @@ animations, 3 formats d'écran (19,5:9, 16:9, 4:3), puis partie à 10 en accél�
 d'exception et d'écart vue/moteur. Captures : `docs/captures/jeu/`. Verte le 2026-10-31 avec l'IA réelle et le rendu définitif.
 Revérifiée le 2026-12-01 sur la branche `claude/project-thread-u0er1s` (PR 2) : compilation Unity 6000.6.3f1 en batch sans erreur, lecteur Mac reconstruit, recette verte (code 0, 19 captures), 194 tests `dotnet test` verts. Rangée « Règles / Mon carnet / Donne du jour » de l'accueil : tient dans la carte, mais « Mon carnet » et « Donne du jour » passent sur deux lignes (corps 40 dans ~230 px de large), à resserrer si on veut une seule ligne.
 
+Depuis le 2026-12-04, la recette contrôle aussi la mise en page de l'accueil (`Hud.HomeLayoutProblem`), sans partie en cours puis avec « Reprendre la partie » (capture `accueil_reprise`) : tout le contenu dans la carte, chaque libellé sur une ligne sans réduction de corps.
+
 ## État au 2026-10-31
 
 Jeu complet jouable : accueil, 2 à 10 joueurs, 4 niveaux d'IA, règles réglables, animations, éliminations, victoire, sauvegarde.
