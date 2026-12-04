@@ -22,6 +22,7 @@ namespace Check.Game.UI
         Button[] pauseSpeedButtons, jackButtons;
         Button[] playerButtons, levelButtons, speedButtons, ambienceButtons;
         Text setupSummary, homePitch, pauseSavedLabel;
+        RectTransform homeCard;
         Button[] ruleButtons;
         Text roundTitle, roundBody;
         Medallion roundLoserFace;
@@ -145,6 +146,7 @@ namespace Check.Game.UI
         void BuildHome()
         {
             homeOverlay = Overlay("Home", out var card, 820, 960, UIKit.Gold, 0.45f);
+            homeCard = card;
             UIKit.VStack(card, 20, 48);
 
             var title = Title(card, "CHECK", 190, UIKit.Gold, 210);
@@ -157,6 +159,11 @@ namespace Check.Game.UI
             UIKit.Size(UIKit.Label("Subtitle", card, "Le jeu de cartes du Cameroun", 36, UIKit.Cyan, TextAnchor.MiddleCenter, FontStyle.Bold), 50);
             homePitch = UIKit.Label("Pitch", card, HomePitch, 26, UIKit.TextDim);
             UIKit.Size(homePitch, 44);
+            // Une seule ligne, quitte à réduire le corps : à 26, « » ! » partait seul à la ligne et sortait de son bloc.
+            homePitch.resizeTextForBestFit = true;
+            homePitch.resizeTextMinSize = 18;
+            homePitch.resizeTextMaxSize = 26;
+            homePitch.verticalOverflow = VerticalWrapMode.Truncate;   // sans quoi le corps n'est jamais réduit
 
             HomePlayButton = UIKit.Button("Play", card, "Jouer", () => { sfx.Play(Sfx.Click); PlayFromHome(); }, UIKit.Gold, 56);
             UIKit.Size(HomePlayButton, 124);
@@ -174,17 +181,23 @@ namespace Check.Game.UI
             }, UIKit.Cyan, 40);
             UIKit.Size(resumeSavedButton, 104);
             var info = Row(card, 100);
-            UIKit.Button("Rules", info, "Règles", () => { sfx.Play(Sfx.Click); ShowRules(false); }, UIKit.Cyan, 30);
-            UIKit.Button("Stats", info, "Mon carnet", () => { sfx.Play(Sfx.Click); ShowStats(); }, UIKit.Cyan, 30);
-            UIKit.Button("Daily", info, "Donne du jour", () => { sfx.Play(Sfx.Click); StartDaily(); }, UIKit.Gold, 30);
+            FixedHeight(info);
+            // Largeurs selon la longueur du libellé : à parts égales, « Donne du jour » touchait presque ses bords.
+            UIKit.Size(UIKit.Button("Rules", info, "Règles", () => { sfx.Play(Sfx.Click); ShowRules(false); }, UIKit.Cyan, 30), -1, 180);
+            UIKit.Size(UIKit.Button("Stats", info, "Mon carnet", () => { sfx.Play(Sfx.Click); ShowStats(); }, UIKit.Cyan, 30), -1, 232);
+            UIKit.Size(UIKit.Button("Daily", info, "Donne du jour", () => { sfx.Play(Sfx.Click); StartDaily(); }, UIKit.Gold, 30), -1, 280);
 
+            // Trois boutons de largeurs inégales : un interrupteur réserve 152 à sa manette, « Vibrations » a besoin
+            // du reste pour tenir en corps 28 (à parts égales, le libellé tombait au corps minimal, illisible).
             var row = Row(card, 96);
+            FixedHeight(row);
             soundButton = UIKit.Switch("Sound", row, "Son", () =>
             {
                 sfx.Muted = !sfx.Muted;
                 sfx.Play(Sfx.Click);
                 RefreshToggles();
-            }, 32);
+            }, 28);
+            UIKit.Size(soundButton, -1, 210);
             hapticsButton = UIKit.Switch("Haptics", row, "Vibrations", () =>
             {
                 pending.Haptics = !pending.Haptics;
@@ -193,12 +206,47 @@ namespace Check.Game.UI
                 sfx.Play(Sfx.Click);
                 Haptics.Light();
                 RefreshToggles();
-            }, 32);
+            }, 28);
+            UIKit.Size(hapticsButton, -1, 320);
 
             // « Quitter » rejoint la rangée Son / Vibrations : avec « Reprendre la partie » affiché, une ligne de plus
             // faisait déborder la carte (huit blocs empilés pour 960 de haut).
             if (Application.platform != RuntimePlatform.IPhonePlayer)
-                UIKit.Button("Quit", row, "Quitter", () => { game.Persist(); Application.Quit(); }, UIKit.Magenta, 32);
+                UIKit.Size(UIKit.Button("Quit", row, "Quitter", () => { game.Persist(); Application.Quit(); }, UIKit.Magenta, 30), -1, 162);
+        }
+
+        /// <summary>
+        /// Une rangée qui garde sa hauteur : sans cela, elle absorbe la place libre de la carte (sans « Reprendre la
+        /// partie », les boutons de l'accueil gonflaient à 170 de haut).
+        /// </summary>
+        static void FixedHeight(RectTransform row) => row.GetComponent<LayoutElement>().flexibleHeight = 0;
+
+        /// <summary>
+        /// Contrôle de mise en page de l'accueil, pour la recette : tout le contenu tient dans la carte, et chaque
+        /// libellé de bouton tient sur une ligne sans réduction de corps. Renvoie le premier défaut, ou null.
+        /// </summary>
+        public string HomeLayoutProblem()
+        {
+            Canvas.ForceUpdateCanvases();
+            var corners = new Vector3[4];
+            homeCard.GetWorldCorners(corners);
+            float left = corners[0].x - 0.5f, bottom = corners[0].y - 0.5f, right = corners[2].x + 0.5f, top = corners[2].y + 0.5f;
+            foreach (var g in homeCard.GetComponentsInChildren<Graphic>(false))
+            {
+                if (g.transform == homeCard) continue;
+                g.rectTransform.GetWorldCorners(corners);
+                if (corners[0].x < left || corners[0].y < bottom || corners[2].x > right || corners[2].y > top)
+                    return $"« {g.transform.parent.name}/{g.name} » sort de la carte";
+                if (g is Text t && t.resizeTextForBestFit)
+                {
+                    var gen = t.cachedTextGenerator;
+                    if (gen.lineCount > 1) return $"« {t.text} » sur {gen.lineCount} lignes";
+                    bool label = t.GetComponentInParent<Button>() != null;
+                    if (label && gen.fontSizeUsedForBestFit / t.pixelsPerUnit < t.resizeTextMaxSize - 1.5f)
+                        return $"« {t.text} » réduit au corps {gen.fontSizeUsedForBestFit / t.pixelsPerUnit:0}";
+                }
+            }
+            return null;
         }
 
         void RefreshToggles()

@@ -101,6 +101,7 @@ namespace Check.Game.App
             yield return new WaitForSecondsRealtime(2f);
             yield return Capture("menu");
             Check(hud.HomeOpen, "écran d'accueil affiché");
+            CheckHomeLayout("sans partie en cours");
             hud.ShowRules(false);
             yield return new WaitForSecondsRealtime(0.4f);
             yield return Capture("regles");
@@ -420,6 +421,9 @@ namespace Check.Game.App
             hud.ShowHome();
             yield return new WaitForSecondsRealtime(0.5f);
             Check(SavedGame.Exists, "partie sauvegardée");
+            // L'accueil le plus chargé : « Reprendre la partie » ajoute une ligne à la carte.
+            yield return Capture("accueil_reprise");
+            CheckHomeLayout("avec « Reprendre la partie »");
             Click(hud.ResumeSavedButton, "Reprendre la partie");
             yield return new WaitForSecondsRealtime(0.8f);
             var r2 = game.Round;
@@ -448,6 +452,12 @@ namespace Check.Game.App
         }
 
         // ---------------------------------------------------------------- Outils
+
+        void CheckHomeLayout(string when)
+        {
+            string problem = hud.HomeLayoutProblem();
+            Check(problem == null, "accueil " + when + " : tout tient dans la carte, libellés sur une ligne" + (problem == null ? "" : " (" + problem + ")"));
+        }
 
         void Click(Button b, string what)
         {
