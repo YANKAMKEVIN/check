@@ -6,6 +6,7 @@ using Check.Core;
 using Check.Game.App;
 using Check.Game.Audio;
 using Check.Game.Match;
+using Check.Game.UI.Theme;
 using Check.Game.View;
 using UnityEngine;
 using UnityEngine.UI;
@@ -103,7 +104,7 @@ namespace Check.Game.UI
             UIKit.Anchor((RectTransform)menuButton.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24, -20), new Vector2(104, 84));
             // Pictogramme « menu » : trois barres laiton.
             var bars = UIKit.Pictogram(menuButton);
-            for (int i = -1; i <= 1; i++) UIKit.PictoPart(bars, UIKit.Rounded, new Vector2(0, i * 16), new Vector2(50, 8), UIKit.Gold);
+            for (int i = -1; i <= 1; i++) UIKit.PictoPart(bars, UIKit.Rounded, new Vector2(0, i * 16), new Vector2(50, 8), UIKit.Cream);
 
             // Bandeau d'état.
             var banner = UIKit.Panel("StatusBanner", hud, UIKit.GlassStrong, true, UIKit.Gold);
@@ -122,7 +123,8 @@ namespace Check.Game.UI
             hint.resizeTextMaxSize = 28;
 
             // En haut à droite : tour en cours, vitesse.
-            roundInfo = UIKit.Label("RoundInfo", hud, "", 28, UIKit.TextDim, TextAnchor.MiddleRight, FontStyle.Bold);
+            roundInfo = UIKit.Label("RoundInfo", hud, "", 28, UIKit.Cream, TextAnchor.MiddleRight, FontStyle.Bold);
+            roundInfo.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.9f);
             UIKit.Anchor(roundInfo.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24, -20), new Vector2(330, 40));
             speedButton = UIKit.Button("Speed", hud, "Vitesse ×1", () =>
             {
@@ -137,7 +139,7 @@ namespace Check.Game.UI
             speedTri2 = UIKit.PictoPart(speedIcon, UIKit.Triangle, new Vector2(16, 0), new Vector2(42, 42), UIKit.Cyan);
 
             // Journal des derniers coups.
-            var logPanel = UIKit.Panel("Log", hud, new Color(0.03f, 0.03f, 0.08f, 0.85f), true, UIKit.Indigo * 2f);
+            var logPanel = UIKit.Panel("Log", hud, new Color(0.03f, 0.03f, 0.08f, 0.85f), true, UIKit.Indigo);
             UIKit.Anchor(logPanel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24, -120), new Vector2(420, 210));
             // Toucher le journal ouvre l'historique complet du tour.
             var logButton = logPanel.gameObject.AddComponent<Button>();
@@ -167,7 +169,7 @@ namespace Check.Game.UI
             UIKit.Stretch(UIKit.Label("Caption", penaltyIndicator, "à piocher", 26, UIKit.Text, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform, 0, 8, 0, 100);
             penaltyIndicator.gameObject.SetActive(false);
 
-            pileLabel = UIKit.Label("PileCount", hud, "", 24, UIKit.TextDim, TextAnchor.MiddleCenter, FontStyle.Bold);
+            pileLabel = UIKit.Label("PileCount", hud, "", 24, UIKit.Cream, TextAnchor.MiddleCenter, FontStyle.Bold);
             pileLabel.rectTransform.sizeDelta = new Vector2(220, 34);
             pileLabel.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.9f);
 
@@ -179,7 +181,7 @@ namespace Check.Game.UI
 
             CheckButton = UIKit.Button("Check", actions, "CHECK !", () => { human.PressCheck(); if (human.CheckArmed) Haptics.Medium(); }, UIKit.Magenta, 52);
             UIKit.Size(CheckButton, 132);
-            checkFill = UIKit.Panel("Fill", CheckButton.transform, UIKit.Magenta * new Color(1, 1, 1, 0.55f), false);
+            checkFill = UIKit.Panel("Fill", CheckButton.transform, UIKit.Yellow, false);
             UIKit.Stretch(checkFill.rectTransform, 4, 4, 4, 4);
             checkFill.raycastTarget = false;
             checkFill.transform.SetSiblingIndex(1);
@@ -221,7 +223,8 @@ namespace Check.Game.UI
             public RectTransform Root;
             public CanvasGroup Group;
             public Image Ring, MarkPanel, Plate;
-            public Text Name, Count, Mark;
+            public Text Name, Count, Mark, CapValue;
+            public Image CountCap;
             public Medallion Face;
             public RectTransform Bubble;
             public Text BubbleText;
@@ -234,7 +237,7 @@ namespace Check.Game.UI
                 // Adversaires : plaque étroite (visage, prénom, cartes) pour ne pas cacher le personnage peint.
                 float avatar = human ? 76f : 58f;
                 float left = human ? 100f : 78f;
-                var panel = UIKit.Panel(human ? "HumanBadge" : "Badge", parent, new Color(0.05f, 0.05f, 0.12f, 0.8f), true, UIKit.Indigo * 2.2f);
+                var panel = UIKit.Panel(human ? "HumanBadge" : "Badge", parent, new Color(0.05f, 0.05f, 0.12f, 0.8f), true, UIKit.Indigo);
                 panel.raycastTarget = false;
                 Root = panel.rectTransform;
                 Root.sizeDelta = human ? new Vector2(250, 96) : new Vector2(224, 72);
@@ -253,14 +256,21 @@ namespace Check.Game.UI
                 UIKit.Anchor(Face.Root, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(left * 0.5f, 0), new Vector2(avatar, avatar));
 
                 Name = UIKit.Label("Name", Root, "", 28, UIKit.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
-                UIKit.Stretch(Name.rectTransform, left, human ? 46 : 34, 10, 4);
+                UIKit.Stretch(Name.rectTransform, left, human ? 46 : 34, 34, 4);
                 Name.horizontalOverflow = HorizontalWrapMode.Overflow;
                 Name.resizeTextForBestFit = true;
                 Name.resizeTextMinSize = 16;
                 Name.resizeTextMaxSize = 28;
                 Name.horizontalOverflow = HorizontalWrapMode.Wrap;
-                Count = UIKit.Label("Count", Root, "", human ? 24 : 22, UIKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
-                UIKit.Stretch(Count.rectTransform, left, 4, 10, human ? 50 : 38);
+                Count = UIKit.Label("Count", Root, "", human ? 24 : 22, UIKit.TextDim, TextAnchor.MiddleLeft, FontStyle.Bold);
+                UIKit.Stretch(Count.rectTransform, left, 4, 34, human ? 50 : 38);
+                // Capsule-compteur à cheval sur le bord droit de la plaque.
+                var capHolder = UIKit.Rect("CountCap", Root);
+                float capSize = human ? 62f : 52f;
+                UIKit.Anchor(capHolder, new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-4f, 0f), new Vector2(capSize, capSize));
+                CapValue = TableKit.CapCounter(capHolder, UIKit.Yellow, "", UIKit.DisplayFont, human ? 30 : 26, out CountCap);
+                UIKit.Stretch(CountCap.rectTransform);
+                CountCap.gameObject.SetActive(false);
 
                 MarkPanel = UIKit.Panel("Mark", Root, new Color(0.05f, 0.2f, 0.12f, 0.95f), true, UIKit.Success);
                 // Badge du joueur (en bas de l'écran) : la marque passe au-dessus.
@@ -595,8 +605,18 @@ namespace Check.Game.UI
                 bool eliminated = p < table.Eliminated.Length && table.Eliminated[p];
                 bool qualified = p < table.Qualified.Length && table.Qualified[p];
                 int count = table.HandCount(p);
-                b.Count.text = eliminated ? "" : count == 0 ? (qualified ? "" : "—") : count == 1 ? "1 carte" : $"{count} cartes";
-                b.Count.color = count == 1 ? UIKit.Magenta : UIKit.Cyan;
+                // Compteur de cartes en main : une capsule, rouge quand il ne reste qu'une carte (Check !).
+                bool showCap = !eliminated && count > 0;
+                if (b.CountCap.gameObject.activeSelf != showCap) b.CountCap.gameObject.SetActive(showCap);
+                b.CapValue.text = showCap ? count.ToString() : "";
+                var capTint = count == 1 ? UIKit.Gold : UIKit.Yellow;
+                if (b.CountCap.color != capTint)
+                {
+                    b.CountCap.color = capTint;
+                    b.CapValue.color = TableKit.TextOn(capTint);
+                }
+                b.Count.text = eliminated ? "" : count == 0 ? (qualified ? "" : "—") : count == 1 ? "carte" : "cartes";
+                b.Count.color = UIKit.TextDim;
                 b.Ring.enabled = active;
                 if (active)
                 {
@@ -604,16 +624,16 @@ namespace Check.Game.UI
                     b.Ring.color = (p == 0 ? UIKit.Gold : UIKit.Cyan) * new Color(1, 1, 1, pulse);
                     b.Ring.rectTransform.localScale = Vector3.one * (1f + 0.06f * Mathf.Sin(t * 5f));
                     // Liseré laiton qui bat autour de la plaque du joueur dont c'est le tour.
-                    b.Plate.color = Color.Lerp(UIKit.Copper, UIKit.Gold, 0.5f + 0.5f * Mathf.Sin(t * 5f)) * new Color(1, 1, 1, 0.75f + 0.25f * pulse);
+                    b.Plate.color = UIKit.Gold * new Color(1, 1, 1, 0.6f + 0.4f * pulse);
                 }
-                else b.Plate.color = UIKit.Indigo * 2.2f * new Color(1, 1, 1, 0.55f);
+                else b.Plate.color = UIKit.Indigo * new Color(1, 1, 1, 0.7f);
                 b.Group.alpha = eliminated ? 0.45f : 1f;
                 if (eliminated || qualified)
                 {
                     b.MarkPanel.gameObject.SetActive(true);
                     b.Mark.text = eliminated ? "ÉLIMINÉ" : "QUALIFIÉ";
-                    b.Mark.color = eliminated ? UIKit.Danger : UIKit.Success;
-                    b.MarkPanel.color = eliminated ? new Color(0.25f, 0.04f, 0.06f, 0.95f) : new Color(0.04f, 0.2f, 0.1f, 0.95f);
+                    b.Mark.color = UIKit.Cream;
+                    b.MarkPanel.color = eliminated ? UIKit.Danger : UIKit.Success;
                 }
                 else b.MarkPanel.gameObject.SetActive(false);
                 b.Tick();
@@ -728,9 +748,9 @@ namespace Check.Game.UI
                 float t = Time.unscaledTime;
                 bool armed = human.CheckArmed;
                 checkFill.enabled = armed;
-                checkFill.color = UIKit.Magenta * new Color(1, 1, 1, 0.6f + 0.2f * Mathf.Sin(t * 8f));
+                checkFill.color = UIKit.Yellow * new Color(1, 1, 1, 0.8f + 0.2f * Mathf.Sin(t * 8f));
                 checkLabel.text = armed ? "Check annoncé" : "CHECK !";
-                checkLabel.color = armed ? Color.white : UIKit.Magenta;
+                checkLabel.color = armed ? UIKit.Text : UIKit.Cream;
                 // Le bouton respire tant qu'il n'est pas touché : il faut le voir.
                 CheckButton.transform.localScale = Vector3.one * (armed ? 1.04f : 1f + 0.07f * Mathf.Abs(Mathf.Sin(t * 4.5f)));
             }
@@ -742,7 +762,7 @@ namespace Check.Game.UI
                 if (r.PendingDraw > 0) drawLabel.text = $"Prendre {r.PendingDraw} cartes";
                 else if (r.HasDrawn) drawLabel.text = "Passer";
                 else drawLabel.text = "Piocher";
-                drawLabel.color = r.PendingDraw > 0 ? UIKit.Amber : UIKit.Text;
+                drawLabel.color = UIKit.Cream;
             }
         }
 

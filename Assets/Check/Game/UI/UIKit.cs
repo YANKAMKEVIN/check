@@ -1,31 +1,43 @@
 using System;
 using Check.Core;
+using Check.Game.UI.Theme;
 using Check.Game.Visuals;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Check.Game.UI
 {
-    /// <summary>Palette et fabriques d'éléments uGUI au style « verre sombre + liseré néon ».</summary>
+    /// <summary>
+    /// Palette et fabriques d'éléments uGUI au style « toile cirée et capsules » (Theme/) : les panneaux sont des cartes
+    /// à jouer crème posées sur la table, les boutons des cartes, les compteurs des capsules de bière.
+    /// Les noms historiques des couleurs restent (les écrans les utilisent), leurs teintes suivent la nouvelle palette.
+    /// </summary>
     public static class UIKit
     {
-        // « Dernier Métro » : les noms historiques restent, les teintes suivent le wagon
-        // (Cyan = laiton clair des liserés, Magenta = bleu pétrole clair, verre = nuit bleutée).
-        public static readonly Color Cyan = new Color(0.93f, 0.74f, 0.48f);
-        public static readonly Color Magenta = new Color(0.47f, 0.78f, 0.80f);
-        public static readonly Color Glass = new Color(0.06f, 0.10f, 0.13f, 0.80f);
-        public static readonly Color GlassStrong = new Color(0.05f, 0.08f, 0.10f, 0.93f);
-        public static readonly Color Text = new Color(0.90f, 0.95f, 1f);
-        public static readonly Color TextDim = new Color(0.62f, 0.68f, 0.82f);
-        public static readonly Color Danger = new Color(1f, 0.32f, 0.38f);
-        // Afrofuturisme : indigo profond, or / cuivre, ambre.
-        public static readonly Color Gold = new Color(1f, 0.80f, 0.36f);
-        public static readonly Color Copper = new Color(0.90f, 0.55f, 0.32f);
-        public static readonly Color Amber = new Color(1f, 0.64f, 0.18f);
-        public static readonly Color Indigo = new Color(0.12f, 0.28f, 0.32f); // pétrole (liserés des badges)
-        public static readonly Color Success = new Color(0.35f, 1f, 0.62f);
-        /// <summary>Rouge des cœurs / carreaux, lisible sur fond sombre.</summary>
-        public static readonly Color SuitRed = new Color(1f, 0.36f, 0.45f);
+        /// <summary>Accent froid (ex-laiton) : vert de la toile cirée.</summary>
+        public static readonly Color Cyan = TableKit.Green;
+        /// <summary>Accent vif (ex-pétrole clair) : rouge capsule (Check, Quitter).</summary>
+        public static readonly Color Magenta = TableKit.Red;
+        /// <summary>Fond des panneaux (ex-verre sombre) : crème de carte, presque opaque.</summary>
+        public static readonly Color Glass = TableKit.Of(TablePalette.Cream, 0.97f);
+        public static readonly Color GlassStrong = TableKit.Of(TablePalette.Cream, 1f);
+        /// <summary>Texte courant : encre (sur crème et sur jaune).</summary>
+        public static readonly Color Text = TableKit.Ink;
+        public static readonly Color TextDim = TableKit.InkSoft;
+        public static readonly Color Danger = TableKit.Red;
+        /// <summary>Accent principal (ex-or) : rouge capsule, lisible sur crème (4,5:1).</summary>
+        public static readonly Color Gold = TableKit.Red;
+        public static readonly Color Copper = TableKit.Red;
+        public static readonly Color Amber = TableKit.Red;
+        /// <summary>Liserés (ex-pétrole) : vert de la toile.</summary>
+        public static readonly Color Indigo = TableKit.Green;
+        public static readonly Color Success = TableKit.Green;
+        /// <summary>Rouge des cœurs / carreaux, sur crème.</summary>
+        public static readonly Color SuitRed = TableKit.Red;
+        /// <summary>Jaune capsule : sélection (fond seulement, jamais en texte sur crème).</summary>
+        public static readonly Color Yellow = TableKit.Yellow;
+        /// <summary>Crème des cartes, pour un texte posé sur rouge ou sur vert.</summary>
+        public static readonly Color Cream = TableKit.Cream;
 
         static Font font;
         static Sprite rounded, roundedOutline, glow, circle, triangle;
@@ -43,8 +55,8 @@ namespace Check.Game.UI
         static bool displayLoaded;
 
         /// <summary>
-        /// Police d'affichage Art déco (Limelight, OFL, Resources/Limelight-Regular.ttf) pour les titres, le bandeau
-        /// et les écrans de fin ; les textes longs gardent <see cref="Font"/>. Repli sur celle-ci si absente.
+        /// Police de titre (Dela Gothic One, OFL, sous-ensemble latin dans Resources) pour les titres, les boutons et
+        /// les écrans de fin ; les textes longs gardent <see cref="Font"/>. Repli sur celle-ci si absente.
         /// Elle n'a pas les symboles ♠ ♥ ♦ ♣ : ne pas l'utiliser pour un texte qui en contient.
         /// </summary>
         public static Font DisplayFont
@@ -54,7 +66,7 @@ namespace Check.Game.UI
                 if (!displayLoaded)
                 {
                     displayLoaded = true;
-                    displayFont = Resources.Load<Font>("Limelight-Regular");
+                    displayFont = Resources.Load<Font>(TableType.Display);
                 }
                 return displayFont != null ? displayFont : Font;
             }
@@ -174,23 +186,35 @@ namespace Check.Game.UI
             return rt;
         }
 
+        /// <summary>
+        /// Panneau = carte à jouer posée sur la table : face crème (ou la couleur de la palette qui joue le rôle de
+        /// <paramref name="color"/> : un verre sombre hérité devient une carte), double filet intérieur de la couleur
+        /// d'accent, ombre portée. Le filet est l'enfant « Outline » (les écrans le recolorent).
+        /// </summary>
         public static Image Panel(string name, Transform parent, Color color, bool outline = true, Color? outlineColor = null)
         {
             var rt = Rect(name, parent);
             var img = rt.gameObject.AddComponent<Image>();
-            img.sprite = Rounded;
+            img.sprite = TableKit.Face;
             img.type = Image.Type.Sliced;
-            img.color = color;
-            if (outline)
+            var face = TableKit.Remap(color, false);
+            // Une carte reste opaque : un verre translucide hérité laisserait voir la table à travers le crème.
+            if (TablePalette.RoleOf(TableKit.ToRgb(color), false) == TableRole.Card) face.a = color.a <= 0.01f ? 0f : Mathf.Max(color.a, 0.96f);
+            img.color = face;
+            if (outline && face.a > 0f)
             {
+                TableKit.AddShadow(rt, 6f, 0.28f * face.a);
                 var ol = Rect("Outline", rt);
                 Stretch(ol);
                 var oi = ol.gameObject.AddComponent<Image>();
-                oi.sprite = RoundedOutline;
+                oi.sprite = TableKit.Frame;
                 oi.type = Image.Type.Sliced;
-                oi.color = (outlineColor ?? Cyan) * new Color(1, 1, 1, 0.55f);
+                var frame = TableKit.Remap(outlineColor ?? Cyan, false);
+                if (frame == face || TablePalette.RoleOf(TableKit.ToRgb(frame), false) == TableRole.Card) frame = Cyan;
+                if (face != GlassStrong && face != Glass && TablePalette.RoleOf(TableKit.ToRgb(face), false) != TableRole.Card) frame = Cream;
+                oi.color = new Color(frame.r, frame.g, frame.b, 0.85f);
                 oi.raycastTarget = false;
-                // Le liseré ne doit pas compter comme un élément des layout groups du panneau.
+                // Le filet ne doit pas compter comme un élément des layout groups du panneau.
                 ol.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             }
             return img;
@@ -199,7 +223,7 @@ namespace Check.Game.UI
         public static Text Label(string name, Transform parent, string text, int size, Color color, TextAnchor align = TextAnchor.MiddleCenter, FontStyle style = FontStyle.Normal)
         {
             var rt = Rect(name, parent);
-            var t = rt.gameObject.AddComponent<Text>();
+            var t = rt.gameObject.AddComponent<TableText>();
             t.font = Font;
             t.text = text;
             t.fontSize = size;
@@ -212,26 +236,49 @@ namespace Check.Game.UI
             return t;
         }
 
+        /// <summary>
+        /// Bouton = carte posée sur la table, légèrement de travers (inclinaison stable tirée du nom). Accent rouge (ex-or,
+        /// action principale) : carte rouge, lettrage crème ; sinon carte crème, lettrage encre, filet de la couleur
+        /// d'accent. Libellé en police de titre.
+        /// </summary>
         public static Button Button(string name, Transform parent, string text, Action onClick, Color? accent = null, int fontSize = 40)
         {
             var color = accent ?? Cyan;
-            var img = Panel(name, parent, new Color(0.08f, 0.10f, 0.20f, 0.85f), true, color);
+            bool primary = TablePalette.RoleOf(TableKit.ToRgb(color), false) == TableRole.Red;
+            var img = Panel(name, parent, primary ? Gold : GlassStrong, true, primary ? Cream : color);
+            img.rectTransform.localEulerAngles = new Vector3(0f, 0f, TableKit.TiltOf(name + text, 1.6f));
             var btn = img.gameObject.AddComponent<Button>();
             var colors = btn.colors;
             colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(1.15f, 1.15f, 1.3f);
-            colors.pressedColor = new Color(0.7f, 0.85f, 1f);
-            colors.disabledColor = new Color(1f, 1f, 1f, 0.35f);
+            colors.highlightedColor = new Color(0.96f, 0.96f, 0.92f);
+            colors.pressedColor = new Color(0.86f, 0.86f, 0.80f);
+            colors.disabledColor = new Color(1f, 1f, 1f, 0.45f);
             colors.fadeDuration = 0.08f;
             btn.colors = colors;
             btn.targetGraphic = img;
-            var label = Label("Label", img.transform, text, fontSize, Text, TextAnchor.MiddleCenter, FontStyle.Bold);
-            Stretch(label.rectTransform, 12, 4, 12, 4);
+            var label = Label("Label", img.transform, text, fontSize, primary ? Cream : Text, TextAnchor.MiddleCenter);
+            // Police de titre pour les boutons ; les petits libellés (onglets, corps ≤ 26) restent en police de texte
+            // grasse : la police de titre, très large, les couperait en deux lignes.
+            if (!HasSuitSymbol(text) && fontSize > 26) Display(label);
+            else label.fontStyle = FontStyle.Bold;
+            Stretch(label.rectTransform, 16, 6, 16, 6);
             label.resizeTextForBestFit = true;
             label.resizeTextMinSize = 16;
             label.resizeTextMaxSize = fontSize;
             if (onClick != null) btn.onClick.AddListener(() => onClick());
             return btn;
+        }
+
+        /// <summary>
+        /// Marque un bouton-carte comme choisi : face jaune capsule et lettrage encre ; sinon crème (ou rouge pour une
+        /// action principale) avec son lettrage d'origine.
+        /// </summary>
+        public static void MarkCard(Button b, bool selected)
+        {
+            var img = b.GetComponent<Image>();
+            var label = b.GetComponentInChildren<Text>();
+            img.color = selected ? Yellow : GlassStrong;
+            if (label != null) label.color = selected ? Text : TextDim;
         }
 
         /// <summary>Petite carte dessinée avec la vraie face de l'atlas des cartes.</summary>
@@ -252,7 +299,7 @@ namespace Check.Game.UI
         }
 
         /// <summary>
-        /// Réglage oui / non : un libellé fixe et un interrupteur laiton (glissière + bouton rond) qui dit l'état.
+        /// Réglage oui / non : un libellé fixe et un interrupteur de comptoir (une capsule dans une rainure) qui dit l'état.
         /// Tout le bandeau se touche ; l'état s'affiche avec <see cref="SetSwitch"/>.
         /// </summary>
         public static Button Switch(string name, Transform parent, string text, Action onClick, int fontSize = 32)
@@ -260,15 +307,23 @@ namespace Check.Game.UI
             var b = Button(name, parent, text, onClick, Cyan, fontSize);
             var label = b.GetComponentInChildren<Text>();
             label.alignment = TextAnchor.MiddleLeft;
+            // Libellé d'interrupteur en police de texte : la police de titre, plus large, ne tient pas à côté de la rainure.
+            label.font = Font;
+            label.fontStyle = FontStyle.Bold;
             Stretch(label.rectTransform, 24, 4, 128, 4);
-            var track = Panel("Track", b.transform, new Color(0.12f, 0.12f, 0.16f, 1f), true, Cyan);
+            var track = Panel("Track", b.transform, TableKit.CreamShade, false);
             track.raycastTarget = false;
             Anchor(track.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-20, 0), new Vector2(92, 46));
             var knob = new GameObject("Knob", typeof(RectTransform)).AddComponent<Image>();
             knob.transform.SetParent(track.transform, false);
-            knob.sprite = Circle;
+            knob.sprite = TableKit.Cap;
             knob.raycastTarget = false;
-            Anchor(knob.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(38, 38));
+            Anchor(knob.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(46, 46));
+            var rim = new GameObject("Rim", typeof(RectTransform)).AddComponent<Image>();
+            rim.transform.SetParent(knob.transform, false);
+            rim.sprite = TableKit.CapRim;
+            rim.raycastTarget = false;
+            Stretch(rim.rectTransform);
             var sw = b.gameObject.AddComponent<BrassSwitch>();
             sw.Track = track;
             sw.Knob = knob;

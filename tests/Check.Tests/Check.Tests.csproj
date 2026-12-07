@@ -10,6 +10,11 @@
   <ItemGroup>
     <Compile Include="../../Assets/Check/Core/**/*.cs" Link="Core/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../../Assets/Check/AI/**/*.cs" Link="AI/%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- Thème « toile cirée et capsules » : la partie pure (palette, vocabulaire, mouvement, textes riches). -->
+    <Compile Include="../../Assets/Check/Game/UI/Theme/TablePalette.cs" Link="Theme/TablePalette.cs" />
+    <Compile Include="../../Assets/Check/Game/UI/Theme/TableVocabulary.cs" Link="Theme/TableVocabulary.cs" />
+    <Compile Include="../../Assets/Check/Game/UI/Theme/TableMotion.cs" Link="Theme/TableMotion.cs" />
+    <Compile Include="../../Assets/Check/Game/UI/Theme/TableRichText.cs" Link="Theme/TableRichText.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

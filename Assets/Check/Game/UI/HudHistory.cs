@@ -29,7 +29,7 @@ namespace Check.Game.UI
             var bg = scrollRt.gameObject.AddComponent<Image>();
             bg.sprite = UIKit.Rounded;
             bg.type = Image.Type.Sliced;
-            bg.color = new Color(0.03f, 0.03f, 0.08f, 0.8f);
+            bg.color = Theme.TableKit.CreamShade * new Color(1, 1, 1, 0.55f);
             scrollRt.gameObject.AddComponent<RectMask2D>();
             historyScroll = scrollRt.gameObject.AddComponent<ScrollRect>();
             historyScroll.horizontal = false;
