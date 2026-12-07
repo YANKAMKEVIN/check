@@ -5,6 +5,7 @@ using Check.Core;
 using Check.Game.App;
 using Check.Game.Audio;
 using Check.Game.Match;
+using Check.Game.UI.Theme;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -73,19 +74,11 @@ namespace Check.Game.UI
             var rt = UIKit.Rect(name, transform);
             UIKit.Stretch(rt);
             var shade = rt.gameObject.AddComponent<Image>();
-            shade.color = new Color(0.02f, 0.01f, 0.06f, dim);
+            shade.color = TableKit.Of(TablePalette.GreenDeep, dim);
             rt.gameObject.AddComponent<CanvasGroup>();
-            var panel = UIKit.Panel("Card", rt, new Color(0.035f, 0.03f, 0.08f, 0.985f), true, accent);
+            // La fenêtre est une grande carte crème posée sur la table, son cadre de la couleur d'accent.
+            var panel = UIKit.Panel("Card", rt, UIKit.GlassStrong, true, accent);
             UIKit.Anchor(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(width, height));
-            // Liseré doré intérieur : touche afrofuturiste (or sur indigo).
-            var inner = UIKit.Rect("Inner", panel.transform);
-            UIKit.Stretch(inner, 10, 10, 10, 10);
-            var innerImg = inner.gameObject.AddComponent<Image>();
-            innerImg.sprite = UIKit.RoundedOutline;
-            innerImg.type = Image.Type.Sliced;
-            innerImg.color = UIKit.Gold * new Color(1, 1, 1, 0.22f);
-            innerImg.raycastTarget = false;
-            inner.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             card = panel.rectTransform;
             rt.gameObject.SetActive(false);
             return rt.gameObject;
@@ -133,41 +126,53 @@ namespace Check.Game.UI
             return row;
         }
 
-        static void Mark(Button b, bool selected, Color accent)
-        {
-            var img = b.GetComponent<Image>();
-            img.color = selected ? Color.Lerp(new Color(0.08f, 0.10f, 0.20f, 0.95f), accent, 0.45f) : new Color(0.08f, 0.10f, 0.20f, 0.85f);
-            var label = b.GetComponentInChildren<Text>();
-            if (label != null) label.color = selected ? Color.white : UIKit.TextDim;
-        }
+        /// <summary>Choix d'un sélecteur : la carte retenue passe au jaune capsule.</summary>
+        static void Mark(Button b, bool selected, Color accent) => UIKit.MarkCard(b, selected);
 
         // ---------------------------------------------------------------- Accueil
 
         void BuildHome()
         {
             homeOverlay = Overlay("Home", out var card, 820, 960, UIKit.Gold, 0.45f);
+            // L'accueil est posé sur la toile cirée du café : pas de fenêtre, des cartes jetées sur la table.
+            var cloth = homeOverlay.GetComponent<Image>();
+            cloth.sprite = TableKit.Oilcloth;
+            cloth.type = Image.Type.Tiled;
+            cloth.pixelsPerUnitMultiplier = 1.4f;
+            cloth.color = Color.white;
+            var window = card.GetComponent<Image>();
+            window.color = Color.clear;
+            foreach (Transform child in card) Destroy(child.gameObject);
             homeCard = card;
             UIKit.VStack(card, 20, 48);
 
-            var title = Title(card, "CHECK", 190, UIKit.Gold, 210);
-            var outline = title.gameObject.AddComponent<Outline>();
-            outline.effectColor = UIKit.Magenta * new Color(1, 1, 1, 0.7f);
-            outline.effectDistance = new Vector2(5, -5);
-            var glow = title.gameObject.AddComponent<Shadow>();
-            glow.effectColor = UIKit.Cyan * new Color(1, 1, 1, 0.5f);
-            glow.effectDistance = new Vector2(-4, 4);
-            UIKit.Size(UIKit.Label("Subtitle", card, "Le jeu de cartes du Cameroun", 36, UIKit.Cyan, TextAnchor.MiddleCenter, FontStyle.Bold), 50);
-            homePitch = UIKit.Label("Pitch", card, HomePitch, 26, UIKit.TextDim);
+            // Carte de titre : grande carte crème de travers, « CHECK » en rouge, deux capsules posées dessus.
+            var titleCard = UIKit.Panel("TitleCard", card, UIKit.GlassStrong, true, UIKit.Gold);
+            UIKit.Size(titleCard, 300);
+            titleCard.GetComponent<LayoutElement>().flexibleHeight = 0;
+            titleCard.rectTransform.localEulerAngles = new Vector3(0, 0, -2.2f);
+            var titleStack = UIKit.Rect("Stack", titleCard.transform);
+            UIKit.Stretch(titleStack, 24, 14, 24, 10);
+            UIKit.VStack(titleStack, 2);
+            var title = Title(titleStack, "CHECK", 132, UIKit.Gold, 170);
+            title.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var shadow = title.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = UIKit.Yellow;
+            shadow.effectDistance = new Vector2(5, -5);
+            UIKit.Size(UIKit.Display(UIKit.Label("Subtitle", titleStack, TableVocabulary.Tagline, 32, UIKit.Cyan, TextAnchor.MiddleCenter)), 46);
+            homePitch = UIKit.Label("Pitch", titleStack, HomePitch, 26, UIKit.TextDim);
             UIKit.Size(homePitch, 44);
+            HomeCap(titleCard.transform, UIKit.Gold, "C", new Vector2(54, -52), 0f);
+            HomeCap(titleCard.transform, UIKit.Yellow, "K", new Vector2(-54, -52), 2.7f, right: true);
             // Une seule ligne, quitte à réduire le corps : à 26, « » ! » partait seul à la ligne et sortait de son bloc.
             homePitch.resizeTextForBestFit = true;
             homePitch.resizeTextMinSize = 18;
             homePitch.resizeTextMaxSize = 26;
             homePitch.verticalOverflow = VerticalWrapMode.Truncate;   // sans quoi le corps n'est jamais réduit
 
-            HomePlayButton = UIKit.Button("Play", card, "Jouer", () => { sfx.Play(Sfx.Click); PlayFromHome(); }, UIKit.Gold, 56);
+            HomePlayButton = UIKit.Button("Play", card, TableVocabulary.DealVerb, () => { sfx.Play(Sfx.Click); PlayFromHome(); }, UIKit.Gold, 56);
             UIKit.Size(HomePlayButton, 124);
-            resumeSavedButton = UIKit.Button("Resume", card, "Reprendre la partie", () =>
+            resumeSavedButton = UIKit.Button("Resume", card, TableVocabulary.ResumeDeal, () =>
             {
                 sfx.Play(Sfx.Click);
                 if (game.Resume()) Show(homeOverlay, false);
@@ -183,9 +188,9 @@ namespace Check.Game.UI
             var info = Row(card, 100);
             FixedHeight(info);
             // Largeurs selon la longueur du libellé : à parts égales, « Donne du jour » touchait presque ses bords.
-            UIKit.Size(UIKit.Button("Rules", info, "Règles", () => { sfx.Play(Sfx.Click); ShowRules(false); }, UIKit.Cyan, 30), -1, 180);
-            UIKit.Size(UIKit.Button("Stats", info, "Mon carnet", () => { sfx.Play(Sfx.Click); ShowStats(); }, UIKit.Cyan, 30), -1, 232);
-            UIKit.Size(UIKit.Button("Daily", info, "Donne du jour", () => { sfx.Play(Sfx.Click); StartDaily(); }, UIKit.Gold, 30), -1, 280);
+            UIKit.Size(UIKit.Button("Rules", info, TableVocabulary.Rules, () => { sfx.Play(Sfx.Click); ShowRules(false); }, UIKit.Cyan, 30), -1, 180);
+            UIKit.Size(UIKit.Button("Stats", info, TableVocabulary.Notebook, () => { sfx.Play(Sfx.Click); ShowStats(); }, UIKit.Cyan, 30), -1, 232);
+            UIKit.Size(UIKit.Button("Daily", info, TableVocabulary.DailyDeal, () => { sfx.Play(Sfx.Click); StartDaily(); }, UIKit.Gold, 30), -1, 280);
 
             // Trois boutons de largeurs inégales : un interrupteur réserve 152 à sa manette, « Vibrations » a besoin
             // du reste pour tenir en corps 28 (à parts égales, le libellé tombait au corps minimal, illisible).
@@ -212,7 +217,22 @@ namespace Check.Game.UI
             // « Quitter » rejoint la rangée Son / Vibrations : avec « Reprendre la partie » affiché, une ligne de plus
             // faisait déborder la carte (huit blocs empilés pour 960 de haut).
             if (Application.platform != RuntimePlatform.IPhonePlayer)
-                UIKit.Size(UIKit.Button("Quit", row, "Quitter", () => { game.Persist(); Application.Quit(); }, UIKit.Magenta, 30), -1, 162);
+                UIKit.Size(UIKit.Button("Quit", row, TableVocabulary.Quit, () => { game.Persist(); Application.Quit(); }, UIKit.Magenta, 30), -1, 162);
+        }
+
+        /// <summary>
+        /// Capsule de bière posée dans un coin de la carte de titre (mouvement signature : une pichenette la fait tourner
+        /// sur sa tranche de temps en temps). Hors mise en page.
+        /// </summary>
+        static void HomeCap(Transform parent, Color tint, string letter, Vector2 pos, float offset, bool right = false)
+        {
+            var holder = UIKit.Rect("CapHolder", parent);
+            holder.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            UIKit.Anchor(holder, new Vector2(right ? 1f : 0f, 1f), new Vector2(0.5f, 0.5f), pos, new Vector2(76, 76));
+            var text = TableKit.CapCounter(holder, tint, letter, UIKit.DisplayFont, 34, out var cap);
+            UIKit.Stretch(cap.rectTransform);
+            text.color = TableKit.TextOn(tint);
+            cap.gameObject.AddComponent<CapFlick>().Offset = offset;
         }
 
         /// <summary>
@@ -326,7 +346,7 @@ namespace Check.Game.UI
         {
             setupOverlay = Overlay("Setup", out var card, 1240, 1040, UIKit.Cyan, 0.5f);
             UIKit.VStack(card, 12, 40);
-            Title(card, "Nouvelle partie", 60, UIKit.Gold, 76);
+            Title(card, TableVocabulary.NewDeal, 60, UIKit.Gold, 76);
 
             // Le joueur à table : prénom et portrait peint (repris dans son badge, le journal et le classement).
             UIKit.Size(UIKit.Label("YouLabel", card, "Ton prénom et ton portrait", 32, UIKit.TextDim), 42);
@@ -407,7 +427,7 @@ namespace Check.Game.UI
                 if (game.HasGame && !game.Match.IsOver) ShowPause(); else ShowHome();
             }, UIKit.TextDim, 36);
             UIKit.Button("Rules", actions, "Règles", () => { sfx.Play(Sfx.Click); ShowRules(false); }, UIKit.Cyan, 36);
-            SetupStartButton = UIKit.Button("Start", actions, "Jouer !", StartFromSetup, UIKit.Gold, 50);
+            SetupStartButton = UIKit.Button("Start", actions, TableVocabulary.DealStart, StartFromSetup, UIKit.Gold, 50);
             UIKit.Size(SetupStartButton, -1, -1, 1.6f);
         }
 
@@ -466,7 +486,7 @@ namespace Check.Game.UI
             for (int i = 0; i < portraitChoices.Length; i++)
             {
                 bool on = pending.PlayerPortrait == i;
-                portraitChoices[i].Ring.color = on ? UIKit.Gold : UIKit.Indigo * 2.2f;
+                portraitChoices[i].Ring.color = on ? UIKit.Gold : UIKit.Indigo;
                 portraitChoices[i].Root.localScale = Vector3.one * (on ? 1.12f : 0.92f);
             }
             int n = pending.PlayerCount;
@@ -510,7 +530,7 @@ namespace Check.Game.UI
             var bg = scrollRt.gameObject.AddComponent<Image>();
             bg.sprite = UIKit.Rounded;
             bg.type = Image.Type.Sliced;
-            bg.color = new Color(0.03f, 0.03f, 0.08f, 0.8f);
+            bg.color = TableKit.CreamShade * new Color(1, 1, 1, 0.55f);
             scrollRt.gameObject.AddComponent<RectMask2D>();
             var scroll = scrollRt.gameObject.AddComponent<ScrollRect>();
             scroll.horizontal = false;
@@ -637,7 +657,7 @@ namespace Check.Game.UI
             UIKit.VStack(card, 14, 40);
             Title(card, "Pause", 70, UIKit.Gold, 96);
             UIKit.Size(UIKit.Button("Resume", card, "Reprendre", () => { sfx.Play(Sfx.Click); Show(pauseOverlay, false); }, UIKit.Gold, 46), 112);
-            UIKit.Size(UIKit.Button("New", card, "Nouvelle partie", () => { sfx.Play(Sfx.Click); ShowSetup(); }, UIKit.Cyan, 38), 98);
+            UIKit.Size(UIKit.Button("New", card, TableVocabulary.NewDeal, () => { sfx.Play(Sfx.Click); ShowSetup(); }, UIKit.Cyan, 38), 98);
             UIKit.Size(UIKit.Button("Rules", card, "Règles", () => { sfx.Play(Sfx.Click); ShowRules(true); }, UIKit.Cyan, 38), 98);
             // Rythme des adversaires : deux segments.
             var speedRow = Row(card, 86, 10);
@@ -703,9 +723,10 @@ namespace Check.Game.UI
             {
                 var suit = order[i];
                 bool red = Card.ColorOf(suit) == CardColor.Red;
-                var b = UIKit.Button("Suit" + suit, row, "", () => PickSuit(suit), red ? UIKit.SuitRed : UIKit.Cyan, 40);
+                var b = UIKit.Button("Suit" + suit, row, "", () => PickSuit(suit), UIKit.Cyan, 40);
                 var label = b.GetComponentInChildren<Text>();
                 label.text = Card.SuitSymbol(suit);
+                label.font = UIKit.Font; // la police de titre n'a pas les symboles ♠ ♥ ♦ ♣
                 label.fontSize = 170;
                 label.resizeTextMaxSize = 170;
                 label.color = red ? UIKit.SuitRed : UIKit.Text;
@@ -734,8 +755,8 @@ namespace Check.Game.UI
                 suitCounts[s].color = top ? UIKit.Gold : UIKit.TextDim;
                 suitCounts[s].fontStyle = top ? FontStyle.Bold : FontStyle.Normal;
                 SuitButtons[s].GetComponent<Image>().color = top
-                    ? Color.Lerp(new Color(0.08f, 0.10f, 0.20f, 0.95f), UIKit.Gold, 0.35f)
-                    : new Color(0.08f, 0.10f, 0.20f, 0.85f);
+                    ? UIKit.Yellow
+                    : UIKit.GlassStrong;
                 SuitButtons[s].transform.localScale = Vector3.one * (top ? 1.06f : 1f);
             }
             Show(suitOverlay, true);
@@ -848,7 +869,7 @@ namespace Check.Game.UI
             UIKit.VStack(card, 12, 40);
             matchTitle = Title(card, "", 90, UIKit.Gold, 110);
             var o = matchTitle.gameObject.AddComponent<Outline>();
-            o.effectColor = UIKit.Magenta * new Color(1, 1, 1, 0.6f);
+            o.effectColor = UIKit.Yellow;
             o.effectDistance = new Vector2(4, -4);
             matchBody = UIKit.Label("Body", card, "", 30, UIKit.Text);
             matchBody.supportRichText = true;

@@ -32,7 +32,7 @@ namespace Check.Game.UI
             UIKit.Stretch(face);
             m.Face = face.gameObject.AddComponent<RawImage>();
             m.Face.raycastTarget = false;
-            m.Initial = UIKit.Label("Initial", disc, "?", Mathf.RoundToInt(size * 0.5f), UIKit.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            m.Initial = UIKit.Label("Initial", disc, "?", Mathf.RoundToInt(size * 0.5f), UIKit.Cream, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Stretch(m.Initial.rectTransform);
             // Liseré laiton par-dessus, hors du masque (coins du 9-slice réglés pour faire un cercle).
             var ringRt = UIKit.Rect("Ring", m.Root);

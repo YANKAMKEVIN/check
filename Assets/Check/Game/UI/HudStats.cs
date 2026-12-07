@@ -33,7 +33,7 @@ namespace Check.Game.UI
 
         static Text Column(RectTransform card, float x0, float x1, string heading)
         {
-            var col = UIKit.Panel("Column", card, new Color(0.03f, 0.03f, 0.08f, 0.8f), true, UIKit.Indigo * 2f);
+            var col = UIKit.Panel("Column", card, new Color(0.03f, 0.03f, 0.08f, 0.8f), true, UIKit.Indigo);
             var rt = col.rectTransform;
             rt.anchorMin = new Vector2(x0, 0f);
             rt.anchorMax = new Vector2(x1, 1f);

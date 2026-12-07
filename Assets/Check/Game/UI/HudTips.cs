@@ -31,7 +31,7 @@ namespace Check.Game.UI
             var pi = pointer.gameObject.AddComponent<Image>();
             pi.sprite = UIKit.Rounded;
             pi.type = Image.Type.Sliced;
-            pi.color = new Color(0.10f, 0.07f, 0.03f, 0.96f);
+            pi.color = UIKit.GlassStrong;
             pi.raycastTarget = false;
             pointer.sizeDelta = new Vector2(40, 40);
             pointer.localRotation = Quaternion.Euler(0, 0, 45f);

@@ -29,8 +29,10 @@ namespace Check.Game.UI
         {
             if (Track == null || Knob == null) return;
             Knob.rectTransform.anchoredPosition = new Vector2(Mathf.Lerp(-23f, 23f, pos), 0f);
-            Knob.color = Color.Lerp(UIKit.TextDim, UIKit.Gold, pos);
-            Track.color = Color.Lerp(new Color(0.12f, 0.12f, 0.16f, 1f), UIKit.Copper * new Color(0.55f, 0.55f, 0.55f, 1f), pos);
+            // Interrupteur de comptoir : une capsule glisse dans une rainure ; éteint, capsule crème sur rainure ombrée ;
+            // allumé, capsule rouge sur rainure verte.
+            Knob.color = Color.Lerp(Theme.TableKit.CreamShade, UIKit.Gold, pos);
+            Track.color = Color.Lerp(Theme.TableKit.CreamShade * new Color(0.85f, 0.85f, 0.85f, 1f), UIKit.Indigo, pos);
         }
     }
 }

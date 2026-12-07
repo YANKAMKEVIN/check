@@ -2,7 +2,7 @@
 
 Jeu de cartes camerounais « Check » en 3D, pour Android et iOS (macOS pour tester). Décor « Dernier Métro » (wagon rétro aménagé en salon qui traverse une ville la nuit) : wagon peint en fond, adversaires illustrés assis autour de la table 3D.
 
-Dernière mise à jour : 2026-11-22.
+Dernière mise à jour : 2026-12-07.
 
 Dépôt : https://github.com/YANKAMKEVIN/check (privé), branche `main` suivie sur `origin`.
 
@@ -17,6 +17,7 @@ Dépôt : https://github.com/YANKAMKEVIN/check (privé), branche `main` suivie s
 | Joueurs | 2 à 10 : le joueur humain + des IA (4 niveaux) |
 | DA | « Dernier Métro » (choisi par Kevin le 2026-10-31 parmi 6 univers proposés par Codex ; il ne voulait plus de thème Cameroun ni des tours néon) : wagon, banquettes, laiton, ville de nuit qui défile ; palette pétrole #173F46, ambre #D99B59, nuit #243047, crème #F3E5CE. Captures : `docs/captures/metro/` |
 | Carte du centre | Pioche et tas agrandis (`TableView.CenterCardScale` = 1,7), plateau mat et uni, rotation du tas réduite : demande de Kevin (« on a du mal à voir la carte au centre ») |
+| Identité d'interface (2026-12-04) | **« Toile cirée et capsules »** : cartes à jouer crème posées sur une toile cirée, capsules de bière comme compteurs ; palette `#0F6B4A` `#D7262B` `#F6C431` `#FAF4E3`, police Dela Gothic One (OFL), verbe « Distribuer ! ». Remplace l'habillage « verre sombre et laiton » de l'interface (le décor 3D ne change pas). Fiche : [identite-visuelle.md](identite-visuelle.md), code `Game/UI/Theme/`. Version 0.2.0. |
 | Identifiant | `com.kevinyankam.check` |
 
 ## Architecture
@@ -69,6 +70,8 @@ d'exception et d'écart vue/moteur. Captures : `docs/captures/jeu/`. Verte le 20
 Revérifiée le 2026-12-01 sur la branche `claude/project-thread-u0er1s` (PR 2) : compilation Unity 6000.6.3f1 en batch sans erreur, lecteur Mac reconstruit, recette verte (code 0, 19 captures), 194 tests `dotnet test` verts. Rangée « Règles / Mon carnet / Donne du jour » de l'accueil : tient dans la carte, mais « Mon carnet » et « Donne du jour » passent sur deux lignes (corps 40 dans ~230 px de large), à resserrer si on veut une seule ligne.
 
 Depuis le 2026-12-04, la recette contrôle aussi la mise en page de l'accueil (`Hud.HomeLayoutProblem`), sans partie en cours puis avec « Reprendre la partie » (capture `accueil_reprise`) : tout le contenu dans la carte, chaque libellé sur une ligne sans réduction de corps.
+
+Revérifiée le 2026-12-07 avec l'identité « toile cirée et capsules » (branche `claude/identite-*`) : compilation Unity 6000.6.3f1 en batch sans erreur, `tools/csc-check.sh` vert, lecteur Mac reconstruit, recette verte (code 0, aucune exception, 21 captures dont `valet` et `couleur_demandee`), 209 tests `dotnet test` verts (dont 15 tests de thème : palette, contrastes 4,5:1, vocabulaire, glyphes de la police). Avant/après : `~/dev/_identites/check-avant-apres.png`.
 
 ## État au 2026-10-31
 
